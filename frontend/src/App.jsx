@@ -10,6 +10,7 @@ function App() {
   const [zipcode, setZipcode] = useState('');
   const [userName, setUserName] = useState('');
   const [sessionId, setSessionId] = useState(localStorage.getItem('sessionId') || '');
+  const [displayCode, setDisplayCode] = useState(localStorage.getItem('displayCode') || '');
   const [userId, setUserId] = useState(localStorage.getItem('userId') || '');
   const [restaurants, setRestaurants] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -36,9 +37,8 @@ function App() {
     setError('');
     try {
       const res = await axios.post(`${API_BASE}/api/sessions`, { zipcode });
-      setSessionId(res.data.sessionId);
-      localStorage.setItem('sessionId', res.data.sessionId);
-      await joinSession(res.data.sessionId);
+      // The display code is what we show to others, but we join using it
+      await joinSession(res.data.code);
     } catch (err) {
       setError('Failed to create session. Try again.');
     } finally {
@@ -46,7 +46,7 @@ function App() {
     }
   };
 
-  const joinSession = async (idToJoin = sessionId) => {
+  const joinSession = async (codeToJoin = sessionId) => {
     if (!userName) {
       setError('Please enter your name');
       return;
@@ -54,12 +54,14 @@ function App() {
     setLoading(true);
     setError('');
     try {
-      const res = await axios.post(`${API_BASE}/api/sessions/${idToJoin.toUpperCase()}/join`, { userName });
+      const res = await axios.post(`${API_BASE}/api/sessions/${codeToJoin.toUpperCase()}/join`, { userName });
       setUserId(res.data.userId);
       setRestaurants(res.data.restaurants);
-      setSessionId(idToJoin.toUpperCase());
+      setSessionId(res.data.sessionId); // Internal UUID
+      setDisplayCode(codeToJoin.toUpperCase());
       localStorage.setItem('userId', res.data.userId);
-      localStorage.setItem('sessionId', idToJoin.toUpperCase());
+      localStorage.setItem('sessionId', res.data.sessionId);
+      localStorage.setItem('displayCode', codeToJoin.toUpperCase());
     } catch (err) {
       setError('Session not found or failed to join.');
     } finally {
@@ -151,12 +153,12 @@ function App() {
                 <input 
                   type="text" 
                   placeholder="CODE" 
-                  value={sessionId}
-                  onChange={(e) => setSessionId(e.target.value.toUpperCase())}
+                  value={displayCode}
+                  onChange={(e) => setDisplayCode(e.target.value.toUpperCase())}
                   className="flex-1 px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition-all text-center font-mono text-xl tracking-widest text-gray-800"
                 />
                 <button 
-                  onClick={() => joinSession()}
+                  onClick={() => joinSession(displayCode)}
                   disabled={loading}
                   className="bg-gray-900 hover:bg-black disabled:bg-gray-400 text-white font-bold px-6 py-3 rounded-xl transition-all shadow-md active:scale-95 flex items-center"
                 >
@@ -181,7 +183,7 @@ function App() {
             BiteMate
           </h1>
           <p className="text-xs text-orange-600 font-mono font-bold tracking-widest uppercase">
-            Session: {sessionId}
+            Session: {displayCode}
           </p>
         </div>
         <button 

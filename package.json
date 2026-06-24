@@ -1,0 +1,10 @@
+{
+  "name": "bitemate",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "cd frontend && npm install && npm run build",
+    "start": "cd backend && NODE_ENV=production node index.js",
+    "dev": "cd backend && node index.js"
+  }
+}
